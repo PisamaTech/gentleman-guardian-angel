@@ -799,17 +799,23 @@ execute_provider_with_timeout() {
       execute_with_timeout "$timeout" "Gemini" gemini -p "$prompt"
       ;;
     codex)
-      execute_with_timeout "$timeout" "Codex" codex exec "$prompt"
+      local _cx_tmp
+      _cx_tmp=$(mktemp "${TEMP:-${TMPDIR:-/tmp}}/gga_prompt.XXXXXX")
+      printf '%s' "$prompt" > "$_cx_tmp"
+      execute_with_timeout "$timeout" "Codex" bash -c "cat '$_cx_tmp' | codex exec - 2>&1; rm -f '$_cx_tmp'"
       ;;
     opencode)
       local model="${provider#*:}"
       if [[ "$model" == "$provider" ]]; then
         model=""
       fi
+      local _oc_tmp
+      _oc_tmp=$(mktemp "${TEMP:-${TMPDIR:-/tmp}}/gga_prompt.XXXXXX")
+      printf '%s' "$prompt" > "$_oc_tmp"
       if [[ -n "$model" ]]; then
-        execute_with_timeout "$timeout" "OpenCode" opencode run --model "$model" "$prompt"
+        execute_with_timeout "$timeout" "OpenCode" bash -c "cat '$_oc_tmp' | opencode run --model '$model' 2>&1; rm -f '$_oc_tmp'"
       else
-        execute_with_timeout "$timeout" "OpenCode" opencode run "$prompt"
+        execute_with_timeout "$timeout" "OpenCode" bash -c "cat '$_oc_tmp' | opencode run 2>&1; rm -f '$_oc_tmp'"
       fi
       ;;
     ollama)
